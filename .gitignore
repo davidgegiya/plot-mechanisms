@@ -1,0 +1,9 @@
+.venv/
+.mlx-venv/
+__pycache__/
+data/
+.DS_Store
+release/
+
+# Generated sample search cache
+sample/atlas-pivots.sqlite3*

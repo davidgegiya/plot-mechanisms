@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Переплёт — библиотека сюжетов</title>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<link rel="stylesheet" href="./style.css">
+<script defer src="./app.js"></script>
+</head>
+<body>
+<header class="masthead">
+  <a class="brand" href="?view=map"><img src="./favicon.svg" width="34" height="34" alt=""><span>Переплёт</span></a>
+  <span class="brand-detail">Библиотека сюжетов</span>
+  <nav class="main-nav" aria-label="Навигация">
+    <button type="button" id="map-open" class="nav-map">Общая карта</button>
+  <button type="button" id="catalog-open" class="catalog-trigger"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>Найти книгу</span><kbd>⌘ K</kbd></button></nav>
+</header>
+<main>
+  <div id="startup" class="startup" role="status">Открываем библиотеку…</div>
+  <section id="overview" hidden>
+    <div class="bookhead overview-title"><div><div class="eyebrow"><i aria-hidden="true" class="floret">✳</i> Атлас сюжетных ходов</div><h1>Карта библиотеки</h1><p class="byline" id="overview-figures"></p></div></div>
+    <div class="overview-grid">
+      <div>
+        <div class="plot-shell world-shell">
+          <div class="plot-bar"><span class="figure-label"><span class="inkline"></span> Между произведениями</span></div>
+          <canvas id="world" role="img" aria-label="Общая карта книг. Выберите книгу кликом по точке или через список рядом."></canvas>
+          <div class="plot-foot"><div class="plot-key"><span class="legend-dot"></span> Книга <span class="legend-link"></span> Пара ходов</div>
+            <div class="zoom" role="group" aria-label="Масштаб общей карты">
+              <button type="button" id="world-minus" aria-label="Отдалить общую карту">−</button>
+              <button type="button" id="world-fit" aria-label="Вместить общую карту"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M4 15v5h5"/></svg></button>
+              <button type="button" id="world-plus" aria-label="Приблизить общую карту">+</button>
+            </div>
+          </div>
+        </div>
+        <p id="world-caption">Точка открывает книгу, линия — два конкретных хода. На внешнем кольце расположены книги без показанной связи.</p>
+      </div>
+      <aside class="inspector overview-picker"><div class="inspector-head"><h2>Книги на карте</h2></div>
+        <label class="search-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="world-query" type="search" placeholder="Название или автор" aria-label="Поиск книги на карте"></label>
+        <div id="world-list"></div>
+        <button type="button" class="more" id="world-catalog">Весь каталог ↗</button>
+      </aside>
+    </div>
+  </section>
+  <div id="workspace" hidden>
+    <section class="bookhead">
+      <div><div class="eyebrow"><i class="floret" aria-hidden="true">✳</i> Карта произведения</div>
+      <h1 id="book-name"></h1><div class="byline" id="book-meta"></div></div>
+      <button type="button" id="change-book" class="ghost">Сменить книгу <span aria-hidden="true">↗</span></button>
+    </section>
+    <div class="spread">
+      <section class="left-column" aria-label="Карта и перечень связей">
+        <div class="graph-controls">
+          <label class="reading-filter"><span>Исходный ход</span><select id="turn"></select></label>
+          <div class="toggle scope" role="group" aria-label="Какие связи показать"><button type="button" id="scope-all" aria-pressed="true">Все пары</button><button type="button" id="scope-matches" aria-pressed="false">Совпадения</button></div>
+        </div>
+        <div class="plot-shell">
+          <div class="plot-bar"><span class="figure-label"><span class="inkline"></span> Связи между книгами</span><span id="map-count"></span></div>
+          <canvas id="network" role="img" aria-label="Карта сюжетных связей. Все связи и переходы в книги доступны также в списке под картой."></canvas>
+          <div class="plot-foot">
+            <div class="plot-key"><span class="legend-link"></span><span>Совпадение</span><span class="legend-dash"></span><span>Кандидат</span></div>
+            <div class="zoom" role="group" aria-label="Масштаб карты">
+              <button type="button" id="minus" aria-label="Отдалить">−</button><button type="button" id="fit" aria-label="Вместить карту" title="Вместить карту"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M4 15v5h5"/></svg></button><button type="button" id="plus" aria-label="Приблизить">+</button>
+            </div>
+          </div>
+        </div>
+        <div id="map-caption">Нажмите на линию, чтобы сравнить ходы, или на книгу, чтобы перейти к её связям.</div>
+        <section class="results" aria-labelledby="results-title">
+          <button type="button" class="ghost pin-back" id="all-neighbors" hidden>← Все сопоставления этого хода</button><div class="results-head"><h2 id="results-title">Связи книги</h2><span id="total"></span></div>
+          <div id="pair-list"></div>
+          <div class="pagination" id="pages"><button type="button" id="prev" class="ghost">← Назад</button><span id="page-label"></span><button type="button" id="next" class="ghost">Дальше →</button></div>
+        </section>
+      </section>
+      <aside class="inspector" id="inspector" aria-labelledby="inspector-heading">
+        <div class="inspector-head"><h2 id="inspector-heading">Разбор связи</h2><span id="pair-ref"></span></div>
+        <div id="detail" aria-live="polite"></div>
+      </aside>
+    </div>
+  </div>
+</main>
+<footer><span class="footer-brand">Переплёт</span><span id="coverage"></span></footer>
+<dialog id="catalog" aria-labelledby="catalog-heading">
+  <div class="dialog-head"><div><div class="eyebrow">Библиотека сюжетов</div><h2 id="catalog-heading">Каталог</h2></div><button type="button" class="round" id="catalog-close" aria-label="Закрыть каталог">×</button></div>
+  <label class="search-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="query" type="search" placeholder="Название или автор" aria-label="Название или автор" autocomplete="off" spellcheck="false"></label>
+  <div class="catalog-options"><div class="toggle" aria-label="Раздел каталога"><button id="catalog-read" type="button" aria-pressed="true">С разборами</button><button id="catalog-all" type="button" aria-pressed="false">Все книги</button></div><span id="found" aria-live="polite"></span></div>
+  <div class="catalog-scroll" id="catalog-scroll"><div id="catalog-items"></div><button id="more-books" type="button" class="more" hidden>Показать ещё</button></div>
+</dialog>
+</body>
+</html>

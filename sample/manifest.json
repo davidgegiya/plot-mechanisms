@@ -1,0 +1,9 @@
+{
+  "from_release": "2026-12-03",
+  "counts": {
+    "books": 20,
+    "readings": 446,
+    "attributed_sources": 25
+  },
+  "sha256": "1da2b0880d74a3cdafa81e9238bdf4e5e6310a8304f33b4334db7053e72295d5"
+}
