@@ -4,6 +4,8 @@ A searchable library of plot turns, connections between stories, and the methods
 
 Search for a dramatic situation, compare how it plays out in different books, and inspect the source passages behind each result. The atlas is an optional browser for the same records; the data and query code also work on their own.
 
+The current atlas code adds author and work directories, links to supporting authorship records where the dataset provides them, and keeps the bundled public sample compatible.
+
 ## Try it with 20 books
 
 Run these commands from the repository root with Python 3.12:

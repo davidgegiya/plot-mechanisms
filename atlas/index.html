@@ -7,6 +7,8 @@
 <title>Переплёт — библиотека сюжетов</title>
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./directory.css">
+<script defer src="./directory.js"></script>
 <script defer src="./app.js"></script>
 </head>
 <body>
@@ -14,11 +16,15 @@
   <a class="brand" href="?view=map"><img src="./favicon.svg" width="34" height="34" alt=""><span>Переплёт</span></a>
   <span class="brand-detail">Библиотека сюжетов</span>
   <nav class="main-nav" aria-label="Навигация">
-    <button type="button" id="map-open" class="nav-map">Общая карта</button>
-  <button type="button" id="catalog-open" class="catalog-trigger"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>Найти книгу</span><kbd>⌘ K</kbd></button></nav>
+    <a href="?view=map" data-view-link="map" id="map-open" class="nav-map">Общая карта</a>
+    <a href="?view=authors" data-view-link="authors" class="nav-map">Авторы</a>
+    <a href="?view=works" data-view-link="works" class="nav-map">Произведения</a>
+  </nav>
+  <button type="button" id="catalog-open" class="catalog-trigger"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>Найти книгу</span><kbd>⌘ K</kbd></button>
 </header>
 <main>
   <div id="startup" class="startup" role="status">Открываем библиотеку…</div>
+  <section id="directory" hidden></section>
   <section id="overview" hidden>
     <div class="bookhead overview-title"><div><div class="eyebrow"><i aria-hidden="true" class="floret">✳</i> Атлас сюжетных ходов</div><h1>Карта библиотеки</h1><p class="byline" id="overview-figures"></p></div></div>
     <div class="overview-grid">
@@ -39,7 +45,7 @@
       <aside class="inspector overview-picker"><div class="inspector-head"><h2>Книги на карте</h2></div>
         <label class="search-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="world-query" type="search" placeholder="Название или автор" aria-label="Поиск книги на карте"></label>
         <div id="world-list"></div>
-        <button type="button" class="more" id="world-catalog">Весь каталог ↗</button>
+        <a class="more" id="world-catalog" data-view-link="works" href="?view=works">Все произведения ↗</a>
       </aside>
     </div>
   </section>

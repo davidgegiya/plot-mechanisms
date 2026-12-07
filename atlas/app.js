@@ -43,7 +43,13 @@ const authors = new Map(Object.entries({
   'Fyodor Dostoyevsky':'Фёдор Достоевский','Fyodor Dostoevsky':'Фёдор Достоевский','Leo Tolstoy':'Лев Толстой','Victor Hugo':'Виктор Гюго','Jack London':'Джек Лондон',
   'H. G. Wells':'Герберт Уэллс','Anthony Hope':'Энтони Хоуп','Oscar Wilde':'Оскар Уайльд','Robert Louis Stevenson':'Роберт Льюис Стивенсон',
   'Jules Verne':'Жюль Верн','Arthur Conan Doyle':'Артур Конан Дойл','Agatha Christie':'Агата Кристи','Emily Brontë':'Эмили Бронте',
-  'Wilkie Collins':'Уилки Коллинз','Bram Stoker':'Брэм Стокер','Herman Melville':'Герман Мелвилл'
+  'Wilkie Collins':'Уилки Коллинз','Bram Stoker':'Брэм Стокер','Herman Melville':'Герман Мелвилл',
+  'Stephen King':'Стивен Кинг','P. G. Wodehouse':'Пелам Гренвилл Вудхаус','Georges Simenon':'Жорж Сименон',
+  'Terry Pratchett':'Терри Пратчетт','Bernard Cornwell':'Бернард Корнуэлл','Dean Koontz':'Дин Кунц',
+  'Edgar Rice Burroughs':'Эдгар Райс Берроуз','John Grisham':'Джон Гришэм','L. Frank Baum':'Лаймен Фрэнк Баум',
+  'Philip K. Dick':'Филип К. Дик','Enid Blyton':'Энид Блайтон','Jacqueline Wilson':'Жаклин Уилсон',
+  'Honoré de Balzac':'Оноре де Бальзак','Robert A. Heinlein':'Роберт Хайнлайн','Henry James':'Генри Джеймс',
+  'James Patterson':'Джеймс Паттерсон','Anton Chekhov':'Антон Чехов','Anonymous':'Аноним'
 }));
 const titleOf = b => titles.get(b.title) || b.title;
 const authorOf = b => (b.author || '').split(';').map(s => authors.get(s.trim()) || s.trim()).join(', ');
@@ -51,7 +57,8 @@ const fold = value => String(value || '').toLowerCase().replace(/ё/g,'е').norm
 const pageSize = 10;
 const baseCaption = 'Нажмите на линию, чтобы сравнить ходы, или на книгу, чтобы перейти к её связям.';
 const state = {book:'', reading:'', offset:0, selected:0, scope:'all'};
-let catalog = [], bookMap = new Map(), version = '', catalogTag = '', catalogReady = null;
+let catalog = [], bookMap = new Map(), catalogTag = '', catalogReady = null;
+let directoryCatalog = null, authorMap = new Map();
 let graph, overviewGraph, mapData, mapLoading, activeView='map', activeBook = null, request = null, generation = 0, catalogMode = 'read', shown = 45;
 let pendingRefresh = false;
 const phaseNames = {setup:'Исходная ситуация',pivot:'Поворот',payoff:'Последствие'};
@@ -65,13 +72,62 @@ function isGeneric(e) {
   return !e.label || /^(Векторный кандидат|Сходство хода не установлено|Разбор действий недоступен|Сходство формулировок|Семантическ)/i.test(e.label);
 }
 function searchKeys(b) {
-  return fold([titleOf(b),b.title,authorOf(b),b.author].join(' '));
+  const credits=(b.author_ids || []).map(id=>authorMap.get(id)).filter(Boolean);
+  return fold([titleOf(b),b.title,authorOf(b),b.author,
+    ...credits.flatMap(a=>[a.name,authors.get(a.name),...(a.aliases || [])])].join(' '));
 }
 function route() {
   const u = new URL(location.href);
   return {book:u.searchParams.get('book') || '',reading:u.searchParams.get('turn') || '',
     offset:Math.max(0,parseInt(u.searchParams.get('offset'),10) || 0),
-    view:u.searchParams.get('view') || '',compare:u.searchParams.get('compare')||'',scope:u.searchParams.get('scope')==='matches'?'matches':'all',pair:u.searchParams.get('pair') || ''};
+    view:u.searchParams.get('view') || '',compare:u.searchParams.get('compare')||'',scope:u.searchParams.get('scope')==='matches'?'matches':'all',pair:u.searchParams.get('pair') || '',
+    author:u.searchParams.get('author') || '', credit:u.searchParams.get('credit') || '',
+    q:u.searchParams.get('q') || '', sort:u.searchParams.get('sort') || '',
+    page:Math.max(1, Number.parseInt(u.searchParams.get('page'),10) || 1)};
+}
+function showView(view) {
+  activeView=view;
+  $('overview').hidden=view!=='map';
+  $('workspace').hidden=view!=='book';
+  $('directory').hidden=view!=='authors' && view!=='works';
+  $('startup').hidden=true;
+  for(const link of document.querySelectorAll('.main-nav [data-view-link]')) {
+    if(link.dataset.viewLink===view) link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  }
+}
+function isNormalClick(event) {
+  return event.button===0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+}
+function navigateAtlas(next, mode='push') {
+  if(next.book) return loadBook(next,mode);
+  if(next.view==='map') return openMap(mode);
+  return openDirectory(next,mode);
+}
+async function openDirectory(next,mode) {
+  const seq=++generation;
+  if(request) request.abort();
+  request=null;
+  const previousView=activeView;
+  showView(next.view);
+  if(mode) {
+    const url=new URL(location.pathname,location.origin);
+    url.searchParams.set('view',next.view);
+    for(const field of ['author','credit','q','sort']) {
+      if(next[field]) url.searchParams.set(field,next[field]);
+    }
+    if(next.page>1) url.searchParams.set('page',next.page);
+    if(url.href!==location.href) history[mode==='push'?'pushState':'replaceState'](null,'',url);
+  }
+  document.title=(next.view==='authors'?'Авторы':'Произведения')+' — Переплёт';
+  if(mode==='push' || (mode==='replace' && previousView!==next.view)) window.scrollTo({top:0,behavior:'instant'});
+  try {
+    if(!directoryCatalog) await refreshCatalog();
+    if(seq!==generation) return;
+    renderDirectory(directoryCatalog,route(),navigateAtlas);
+  } catch(error) {
+    if(seq===generation) showProblem('Не удалось открыть каталог библиотеки.',()=>openDirectory(next,'replace'));
+  }
 }
 function writeRoute(mode='replace') {
   if (!activeBook || state.book !== activeBook.book.id) return;
@@ -94,13 +150,12 @@ async function refreshCatalog() {
     if (response.status === 304) return false;
     if (!response.ok) throw Error('Не удалось открыть каталог');
     const d = await response.json();
-    const changed = version !== d.version;
-    version = d.version;
     catalogTag = response.headers.get('ETag') || '';
-    if (!changed) return false;
+    authorMap=new Map(d.authors.map(a=>[a.id,a]));
     catalog = d.books.map(b=>({...b,key:searchKeys(b)}));
     catalog.sort((a,b)=>titleOf(a).localeCompare(titleOf(b),'ru') || a.id.localeCompare(b.id));
     bookMap = new Map(catalog.map(b=>[b.id,b]));
+    directoryCatalog={...d,books:catalog};
     const withReadings = catalog.filter(b=>b.count>0).length;
     $('coverage').textContent = quantity(catalog.length,'книга','книги','книг')+' в каталоге · с разборами '+nf.format(withReadings)+' · '+quantity(d.readings,'сюжетный ход','сюжетных хода','сюжетных ходов');
     if ($('catalog').open) listCatalog();
@@ -115,7 +170,7 @@ function listCatalog() {
   for (const b of bks.slice(0,shown)) {
     const item = button(null,'catalog-item',()=>{ $('catalog').close(); loadBook({book:b.id},'push'); });
     const group = element('span',null,'row-text');
-    group.append(element('span',titleOf(b),'row-title'),element('span',authorOf(b) || b.title,'row-sub'));
+    group.append(element('span',titleOf(b),'row-title'),element('span',authorOf(b) || 'Автор не указан','row-sub'));
     item.append(group,element('span',b.count ? quantity(b.count,'ход','хода','ходов'):'Ожидает разбора','count'));
     fragment.append(item);
   }
@@ -144,7 +199,7 @@ function selectPair(index, {write=true,scroll=false}={}) {
 function showProblem(msg, retry) {
   const start=$('startup');start.hidden=false;start.removeAttribute('aria-busy');
   start.replaceChildren(element('p',msg),button('Повторить','ghost',retry));
-  $('workspace').hidden=true;$('overview').hidden=true;
+  $('workspace').hidden=true;$('overview').hidden=true;$('directory').hidden=true;
 }
 function externalLink(url, label, className) {
   let parsed;
@@ -249,19 +304,42 @@ function renderDetail() {
   box.append(d);
 }
 function renderBook(pairId, animate=true) {
-  const d=activeBook, b=d.book;
-  activeView='book';$('overview').hidden=true;
+  const d=activeBook, b={...(bookMap.get(d.book.id) || {}), ...d.book};
+  showView('book');
   $('all-neighbors').hidden=!state.compare;$('results-title').textContent=state.compare?'Пара с общей карты':'Связи книги';
-  $('workspace').hidden=false; $('startup').hidden=true;
   document.title=titleOf(b)+' — Переплёт';
   $('book-name').textContent=titleOf(b);
   const meta=$('book-meta');meta.replaceChildren();
   $('scope-all').setAttribute('aria-pressed',String(state.scope==='all'));
   $('scope-matches').setAttribute('aria-pressed',String(state.scope==='matches'));
   if(d.counts) $('scope-matches').textContent='Совпадения · '+nf.format(d.counts.matches);
-  if(authorOf(b))meta.append(element('span',authorOf(b)),element('i'));
+  const credits=(b.author_ids || bookMap.get(b.id)?.author_ids || []).map(id=>authorMap.get(id)).filter(Boolean);
+  if(credits.length) {
+    const names=element('span');
+    for(const author of credits) {
+      if(names.childNodes.length) names.append(', ');
+      const link=element('a',authors.get(author.name) || author.name);
+      link.href='?'+new URLSearchParams({view:'works',author:author.id});
+      link.onclick=e=>{if(isNormalClick(e)){e.preventDefault();navigateAtlas({view:'works',author:author.id})}};
+      names.append(link);
+    }
+    meta.append(names,element('i'));
+  } else meta.append(element('span',b.authorship_status === 'anonymous' ? 'Опубликовано анонимно' : b.authorship_status === 'unresolved' ? 'Авторство не установлено/спорно' : (authorOf(b) || 'Автор не указан')),element('i'));
   meta.append(element('span',quantity(b.count,'сюжетный ход','сюжетных хода','сюжетных ходов')));
+  if(Number.isInteger(b.source_count)) meta.append(element('i'),element('span',quantity(b.source_count,'источник','источника','источников')));
   if(b.title!==titleOf(b)){meta.append(element('i'),element('span',b.title))}
+  let bibliography=$('book-bibliography');
+  if(!bibliography){bibliography=element('details',null,'book-bibliography');bibliography.id='book-bibliography';meta.after(bibliography)}
+  bibliography.replaceChildren();
+  const sources=(b.authorship_evidence || []).map(item=>({item, link:externalLink(item.url, 'Открыть источник')})).filter(x=>x.link);
+  bibliography.hidden=!sources.length && !b.authorship_note;
+  if(sources.length || b.authorship_note){
+    bibliography.append(element('summary','Об авторстве'));
+    if(b.authorship_note) bibliography.append(element('p', b.authorship_note));
+    const list=element('ul');
+    for(const {item,link} of sources){const li=element('li');li.append(link);if(item.note)li.append(document.createTextNode(' — '+item.note));list.append(li)}
+    bibliography.append(list);
+  }
   const turns=$('turn');turns.replaceChildren(new Option('Все ходы книги',''));
   for(const r of d.readings)turns.add(new Option('№ '+r.id+' · '+r.label,String(r.id)));
   turns.value=state.reading;turns.disabled=!d.readings.length;
@@ -299,6 +377,9 @@ async function loadBook(input,historyMode='replace',quiet=false) {
   const previousBook=activeBook?.book.id;
   if(!quiet){
     if(activeView==='map') $('world-caption').textContent='Открываем выбранную книгу…';
+    if(activeView==='authors' || activeView==='works'){
+      $('directory').hidden=true;$('startup').hidden=false;$('startup').textContent='Открываем книгу…';
+    }
     $('workspace').setAttribute('aria-busy','true');
     if(!activeBook&&activeView!=='map'){$('startup').hidden=false;$('startup').textContent='Открываем книгу…'}
     else {$('map-caption').textContent='Открываем связи книги…'}
@@ -332,6 +413,10 @@ async function poll() {
     if(activeView==='map'){
       await refreshMap();pendingRefresh=false;return;
     }
+    if(activeView==='authors' || activeView==='works'){
+      if(pendingRefresh) renderDirectory(directoryCatalog,route(),navigateAtlas);
+      pendingRefresh=false;return;
+    }
     if(pendingRefresh&&activeBook&&!$('catalog').open&&!document.querySelector('#detail details[open]')){
       pendingRefresh=false;await loadBook(route(),'replace',true);
     }
@@ -351,8 +436,9 @@ async function start() {
   $('world-minus').onclick=()=>overviewGraph.zoom(.82);$('world-plus').onclick=()=>overviewGraph.zoom(1.24);$('world-fit').onclick=()=>overviewGraph.fit();
   $('world-query').oninput=renderWorldList;
   $('world-query').onkeydown=e=>{if(e.key==='Enter')$('world-list').querySelector('button')?.click()};
-  $('world-catalog').onclick=openCatalog;
-  $('map-open').onclick=()=>openMap('push');document.querySelector('.brand').onclick=e=>{if(!e.ctrlKey&&!e.metaKey){e.preventDefault();openMap('push')}};
+  document.querySelectorAll('[data-view-link], .brand').forEach(link=>{
+    link.onclick=e=>{if(isNormalClick(e)){e.preventDefault();navigateAtlas({view:link.dataset.viewLink || 'map'})}};
+  });
   $('all-neighbors').onclick=()=>loadBook({book:state.book,reading:state.reading},'push');
   graph=new AtlasGraph($('network'),{
     onSelectBook:id=>{if(id!==state.book)loadBook({book:id},'push')},
@@ -375,7 +461,11 @@ async function start() {
   $('prev').onclick=()=>loadBook({...state,offset:Math.max(0,state.offset-pageSize)},'push');
   $('next').onclick=()=>loadBook({...state,offset:state.offset+pageSize},'push');
   await refreshCatalog();
-  const openRoute=()=>{const r=route();return r.book&&r.view!=='map'?loadBook(r):openMap('replace')};
+  const openRoute=()=>{
+    const r=route();
+    if(r.view==='authors' || r.view==='works') return openDirectory(r);
+    return r.book&&r.view!=='map'?loadBook(r):openMap('replace');
+  };
   await openRoute();
   window.addEventListener('popstate',openRoute);
   window.addEventListener('focus',poll);
@@ -414,7 +504,7 @@ async function refreshMap(){
 }
 async function openMap(mode){
   const seq=++generation;if(request)request.abort();request=null;
-  activeView='map';$('workspace').hidden=true;$('overview').hidden=false;$('startup').hidden=true;
+  showView('map');
   document.title='Карта библиотеки — Переплёт';$('world-caption').textContent=worldHint;
   if(mode==='push'&&location.search!=='?view=map')history.pushState(null,'','?view=map');
   window.scrollTo({top:0,behavior:'instant'});

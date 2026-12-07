@@ -9,7 +9,17 @@ import sqlite3
 from source_attribution import read_only, recorded_credits
 from storage import DATA, norm, unpack
 
-INDEX = DATA / 'narrative-readings.sqlite3'
+def serving_database(directory=DATA):
+    selected=directory/'serving'/'narrative-readings.sqlite3'
+    if selected.parent.is_dir():return selected
+    ledger=directory/'literary-queue.sqlite3'
+    if ledger.is_file():
+        with closing(read_only(ledger)) as queue:
+            if queue.execute("select 1 from sqlite_master where name='cohort_swaps'").fetchone():return selected
+    return directory/'narrative-readings.sqlite3'
+
+
+INDEX = serving_database()
 
 
 def lexical_expression(query):
@@ -21,6 +31,26 @@ def _current_versions():
     return """version in (select value from json_each(coalesce(
         (select value from narrative_meta where key='compatible_reading_versions'),
         (select json_array(value) from narrative_meta where key='version'))))"""
+
+
+def add_source_assessments(results,ledger):
+    """Use the final decision for the exact publication, including accepted partial readings."""
+    if not results or not ledger.is_file():
+        return
+    with closing(read_only(ledger)) as queue:
+        for result in results:
+            provenance=result['reading'].get('provenance',{})
+            filename=provenance.get('review_batch') or ''
+            batch=filename.partition('.')[0]
+            if not batch.startswith('paired-') or not batch[7:].isdigit():
+                continue
+            hashes=provenance.get('batch_inputs',{})
+            approved={h for name,h in hashes.items() if name.startswith(('single-','decision-','decisions-'))}
+            receipt=queue.execute("""select decision_hash,adequacy,limitations from receipts
+                where work_id=? and source_id=? and source_hash=? and batch=?""",
+                (result['canonical_work_id'],result['source_id'],result['source_hash'],batch)).fetchone()
+            if receipt and receipt[0] in approved:
+                result['source_assessment']={'adequacy':receipt[1],'limitations':json.loads(receipt[2])}
 
 
 def search_readings(query,*,index=INDEX,limit=10,lexical_only=False,hypotheses=False,encoder=None):
@@ -66,6 +96,8 @@ def search_readings(query,*,index=INDEX,limit=10,lexical_only=False,hypotheses=F
         if credits is not None:
             for row in result:
                 row['source_attribution'] = credits.get((row['source_id'], row['source_hash']))
+        if Path(index).resolve()==INDEX.resolve() and not hypotheses:
+            add_source_assessments(result,INDEX.with_name('literary-queue.sqlite3'))
         return result
 
 

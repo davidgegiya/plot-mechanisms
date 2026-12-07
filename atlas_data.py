@@ -3,6 +3,7 @@ import json
 import re
 import sqlite3
 import threading
+import unicodedata
 import zlib
 from collections import defaultdict
 from copy import deepcopy
@@ -38,6 +39,144 @@ there these they thing this those through time told turns very want were what wh
 where which while will with without would years your
 """.split())
 
+# Known joint signatures and lost separators in imported infoboxes. Never
+# split arbitrary CamelCase names (e.g. George MacDonald or Jeff VanderMeer).
+_JOINT_CREDITS = {
+    'Arkady and Boris Strugatsky': ('Arkady Strugatsky', 'Boris Strugatsky'),
+    'Fred and Geoffrey Hoyle': ('Fred Hoyle', 'Geoffrey Hoyle'),
+    'George and Weedon Grossmith': ('George Grossmith', 'Weedon Grossmith'),
+    'Stan and Jan Berenstain': ('Stan Berenstain', 'Jan Berenstain'),
+    'Ilf and Petrov': ('Ilya Ilf', 'Yevgeny Petrov'),
+    'Sjöwall and Wahlöö': ('Maj Sjöwall', 'Per Wahlöö'),
+    'Maj Sjöwall Per Wahlöö': ('Maj Sjöwall', 'Per Wahlöö'),
+    'Douglas PrestonLincoln Child': ('Douglas Preston', 'Lincoln Child'),
+    'Alexandre Dumasin collaboration with Auguste Maquet': ('Alexandre Dumas', 'Auguste Maquet'),
+    'Annabel JohnsonEdgar Johnson': ('Annabel Johnson', 'Edgar Johnson'),
+    'F.C. YeeMichael Dante DiMartino': ('F. C. Yee', 'Michael Dante DiMartino'),
+    'Gabrielle CareyKathy Lette': ('Gabrielle Carey', 'Kathy Lette'),
+    'Greer HendricksSarah Pekkanen': ('Greer Hendricks', 'Sarah Pekkanen'),
+    'H. A. ReyMargret Rey': ('H. A. Rey', 'Margret Rey'),
+    'James PattersonChris Tebbetts': ('James Patterson', 'Chris Tebbetts'),
+    'James PattersonNeil McMahon': ('James Patterson', 'Neil McMahon'),
+    'Joseph FinkJeffrey Cranor': ('Joseph Fink', 'Jeffrey Cranor'),
+    'Marion Zimmer Bradley Deborah J. Ross': ('Marion Zimmer Bradley', 'Deborah J. Ross'),
+    'Michael GrantKatherine Applegate': ('Michael Grant', 'Katherine Applegate'),
+    'Paul McCartneyPhilip Ardagh': ('Paul McCartney', 'Philip Ardagh'),
+    'Peter JurasikWilliam H. Keith Jr.': ('Peter Jurasik', 'William H. Keith, Jr.'),
+    'Raymond AbrashkinJay Williams': ('Raymond Abrashkin', 'Jay Williams'),
+    'Robert Louis StevensonLloyd Osbourne': ('Robert Louis Stevenson', 'Lloyd Osbourne'),
+    'Rudyard KiplingWolcott Balestier': ('Rudyard Kipling', 'Wolcott Balestier'),
+}
+# Exact catalogue variants. Collective pseudonyms can represent multiple
+# people and stay distinct unless the attribution identifies the individuals.
+_NAME_ALIASES = {
+    'Fyodor Dostoevsky': 'Fyodor Dostoyevsky',
+    'Arthur Ignatius Conan Doyle': 'Arthur Conan Doyle',
+    'Edward E. Smith, Ph.D.': 'E. E. Smith',
+    'Edward Plunkett, 18th Baron Dunsany': 'Lord Dunsany',
+    'Robert Anthony Salvatore': 'R. A. Salvatore',
+    'Upton Sinclair, Jr.': 'Upton Sinclair',
+    'Wilbur A. Smith': 'Wilbur Smith',
+    'Mary Westmacott (pseudonym of Agatha Christie)': 'Agatha Christie',
+    'Lemony Snicket': 'Daniel Handler',
+    'David Wong': 'Jason Pargin',
+    'Mira Grant': 'Seanan McGuire',
+    'Mia Thermopolis Meg Cabot': 'Meg Cabot',
+    'E. K. JohnstonDave Filoni (outline)': 'E. K. Johnston',
+}
+_NO_AUTHOR = {'', 'anonymous', 'unknown', 'unknown author', 'n/a', 'неизвестен', 'аноним'}
+_CREDIT_SEPARATOR = re.compile(r'\s*(?:\s[/&]\s|,?\s+and\s+|,\s*with\s+)\s*', re.I)
+_NAME_SUFFIX = re.compile(r'(?:jr\.?|sr\.?|ph\.?d\.?|père|fils|\d+(?:st|nd|rd|th)\s+.+)$', re.I)
+_BYLINE_PREFIX = re.compile(
+    r'^(?:(?:the )?(?:Afghan-American|British|English|French|Russian) (?:thriller )?'
+    r'(?:author|writer)|the Reverend|the artist|Sir)\s+', re.I)
+
+
+def _author_key(name):
+    name = unicodedata.normalize('NFKC', name).casefold().replace('’', "'")
+    name = re.sub(r'\.(?=[^\W\d_])', ' ', name)
+    return ' '.join(name.replace('.', '').replace(',', ' ').split())
+
+
+def _author_names(credit):
+    """Interpret work bylines only. The creators of an excerpt are a separate credit."""
+    credit = ' '.join((credit or '').split())
+    if credit.casefold() in _NO_AUTHOR:
+        return ()
+    credit = re.sub(r'^by\s*:\s*', '', credit, flags=re.I)
+    credit = re.split(r',\s*(?:with responses by|a sequel to his novel)\b', credit, flags=re.I)[0]
+    credit = re.sub(r',\s*[^,]+,\s*pseud\.?$', '', credit, flags=re.I)
+    credit = re.sub(r'\s*\((?:originally as |as |writing as |credited as |using the pseudonym |pen name of )[^)]*\)', '', credit, flags=re.I)
+    credit = re.sub(r'\s+writing as\s+"[^"]+"', '', credit, flags=re.I)
+    credit = re.sub(r'\s*\(creator\)', '', credit, flags=re.I)
+    names = []
+    for byline in credit.split(';'):
+        byline = byline.strip()
+        if byline in _JOINT_CREDITS:
+            names.extend(_JOINT_CREDITS[byline])
+            continue
+        # Unknown abbreviated joint signatures retain their original byline.
+        if re.fullmatch(r'[^\W\d_]+ and [^\W\d_]+ [^\W\d_]+', byline):
+            names.append(byline)
+            continue
+        for part in _CREDIT_SEPARATOR.split(byline):
+            items = [s.strip() for s in part.split(',') if s.strip()]
+            if len(items) == 2 and _NAME_SUFFIX.fullmatch(items[1]):
+                names.append(part.strip())
+            elif len(items) == 2 and all(len(s.split()) == 1 for s in items):
+                names.append(part.strip())  # An unlabelled "surname, given" credit.
+            else:
+                names.extend(items)
+    # Comma-separated sources can also repeat the Ilf and Petrov byline.
+    if 'Ilya Ilf' in names and 'Yevgeny Petrov' in names:
+        names = [n for n in names if n not in ('Ilf', 'Petrov')]
+    return tuple(n for n in names if n.casefold() not in _NO_AUTHOR)
+
+
+# The two writers have the same byline. These three previously credited works
+# appear in the American novelist's collected Project Gutenberg edition.
+_AMERICAN_CHURCHILL_WORKS = {
+    'cmu-wikipedia-19309309',  # The Crisis
+    'cmu-wikipedia-31563044',  # Richard Carvel
+    'enwiki-42683398',        # The Inside of the Cup
+}
+
+
+def _directory(books):
+    authors = {}
+    uncredited = 0
+    for work_id, book in books.items():
+        names = (book['author'].split('; ') if book.get('authorship_status') == 'identified'
+                 else _author_names(book['author']))
+        credit = {}
+        for byline in names:
+            name = _BYLINE_PREFIX.sub('', byline)
+            name = _NAME_ALIASES.get(name, name)
+            if name == 'Winston Churchill' and work_id in _AMERICAN_CHURCHILL_WORKS:
+                name = 'Winston Churchill (novelist)'
+            name = re.sub(r',\s*\d+(?:st|nd|rd|th) (?:Baron|Earl)\b.+$', '', name)
+            key = _author_key(name)
+            row = authors.setdefault(key, dict(id=key, name=name, aliases=set(), book_count=0,
+                                               reading_count=0, source_count=0))
+            row['aliases'].update((name, byline))
+            if len(names) == 1:
+                row['aliases'].add(book['author'])
+            credit[key] = row
+        book['author_ids'] = tuple(credit)
+        if not credit:
+            uncredited += 1
+        for row in credit.values():
+            row['book_count'] += 1
+            row['reading_count'] += book['count']
+            row['source_count'] += book['source_count']
+    for row in authors.values():
+        row['aliases'] = sorted(row['aliases'] - {row['name']}, key=lambda s: (s.casefold(), s))
+    ranked = sorted(authors.values(), key=lambda a: (-a['book_count'], a['name'].casefold(), a['id']))
+    stats = dict(book_count=len(books), author_count=len(authors), uncredited_books=uncredited,
+                 reading_count=sum(b['count'] for b in books.values()),
+                 source_count=sum(b['source_count'] for b in books.values()))
+    return ranked, stats
+
 
 @dataclass(frozen=True)
 class _Snapshot:
@@ -50,6 +189,10 @@ class _Snapshot:
     works: tuple
     sources: tuple
     vectors: np.ndarray
+    bridges: tuple | None
+    authors: tuple
+    stats: dict
+    authorship: dict
 
 
 class AtlasData:
@@ -63,6 +206,7 @@ class AtlasData:
         self._path = Path(path).resolve()
         release_bridges = self._path.with_name('curated.json')
         self._bridges_path = Path(bridges_path) if bridges_path else release_bridges
+        self._explicit_bridges=bridges_path is not None
         if not bridges_path and not release_bridges.is_file() and self._path == _LIVE_DATABASE:
             self._bridges_path = _ROOT / 'atlas' / 'curated.json'
         self._lock = threading.RLock()
@@ -72,6 +216,8 @@ class AtlasData:
         self._snapshot = None
         if pivot_cache_path is None and self._path == _LIVE_DATABASE:
             pivot_cache_path = _ROOT / 'data' / 'atlas-pivots.sqlite3'
+        if pivot_cache_path is None and self._path.parent == _ROOT/'data'/'serving':
+            pivot_cache_path = self._path.with_name('atlas-pivots.sqlite3')
         self._pivots = (PivotIndex(self._path, pivot_cache_path)
                         if pivot_cache_path is not None else None)
 
@@ -106,12 +252,28 @@ class AtlasData:
             version = db.execute(
                 "SELECT value FROM narrative_meta WHERE key = 'version'"
             ).fetchone()
+            membership = None
+            catalog_join = ''
+            if db.execute("SELECT 1 FROM sqlite_master WHERE name='book_catalog'").fetchone():
+                catalog_join = 'JOIN book_catalog AS b ON b.work_id = a.work_id'
+                membership = {row['work_id']: row for row in db.execute("""
+                    SELECT b.work_id, b.title, s.author
+                    FROM book_catalog AS b LEFT JOIN reading_sources AS s USING (work_id, source_id, source_hash)
+                """)}
             rows = db.execute(f"""
                 SELECT a.id, a.work_id, a.mechanism, s.source_id, s.title
                 FROM narrative_arcs AS a JOIN reading_sources AS s USING (source_id)
+                {catalog_join}
                 WHERE a.status IN {_STATUSES}
                 ORDER BY a.id
             """).fetchall()
+            bridges=None
+            if db.execute("select 1 from sqlite_master where name='curated_links'").fetchone():
+                bridges=tuple(json.loads(r[0]) for r in db.execute('select record from curated_links order by a,b'))
+            authorship = {}
+            if db.execute("SELECT 1 FROM sqlite_master WHERE name='work_authorship'").fetchone():
+                authorship = {r['work_id']: (r['status'], json.loads(r['evidence']), r['note'])
+                              for r in db.execute('SELECT work_id,status,evidence,note FROM work_authorship')}
             catalog = db.execute("""
                 SELECT work_id, title, author FROM reading_sources
                 ORDER BY CASE WHEN kind = 'original' THEN 0 ELSE 1 END,
@@ -121,6 +283,7 @@ class AtlasData:
             cursor = db.execute(f"""
                 SELECT a.id, a.vector FROM narrative_arcs AS a
                 JOIN reading_sources AS s USING (source_id)
+                {catalog_join}
                 WHERE a.status IN {_STATUSES} ORDER BY a.id
             """)
             start = 0
@@ -142,21 +305,34 @@ class AtlasData:
             work = row['work_id']
             positions_by_work.setdefault(work, []).append(position)
         books = {}
+        for row in (membership.values() if membership is not None else catalog):
+            work = row['work_id']
+            if work not in books:
+                books[work] = dict(id=work, title=row['title'], author=row['author'] or '',
+                                   count=len(positions_by_work.get(work, ())), source_count=0,
+                                   authorship_status=authorship[work][0] if work in authorship else None)
         for row in catalog:
             work = row['work_id']
             if work not in books:
-                books[work] = dict(id=work, title=row['title'], author=row['author'],
-                                   count=len(positions_by_work.get(work, ())))
+                continue
+            books[work]['source_count'] += 1
+            if (books[work]['author'].strip().casefold() in _NO_AUTHOR
+                    and (row['author'] or '').strip().casefold() not in _NO_AUTHOR):
+                books[work]['author'] = row['author']
+        authors, stats = _directory(books)
+        reviewed = [b['authorship_status'] for b in books.values() if b['authorship_status']]
+        stats.update(reviewed_books=len(reviewed), recovered_books=reviewed.count('identified'),
+                     anonymous_books=reviewed.count('anonymous'), unresolved_books=reviewed.count('unresolved'))
         ids = tuple(row['id'] for row in rows)
         return _Snapshot(
-            f"{version[0] if version else 'editorial'}:{generation}:{len(rows)}:{ids[-1] if ids else 0}",
+            f"{version[0] if version else 'editorial'}:{self._identity[1]}:{generation}:{len(rows)}:{ids[-1] if ids else 0}",
             dict(sorted(books.items(), key=lambda item: (
                 item[1]['title'].casefold(), item[1]['author'].casefold(), item[0],
             ))),
             positions_by_work, ids, {value: i for i, value in enumerate(ids)},
             tuple(row['mechanism'] for row in rows),
             tuple(row['work_id'] for row in rows),
-            tuple((row['source_id'], row['title']) for row in rows), vectors,
+            tuple((row['source_id'], row['title']) for row in rows), vectors,bridges,tuple(authors),stats,authorship,
         )
 
     def _current(self):
@@ -174,15 +350,16 @@ class AtlasData:
         snapshot = self._current()
         return dict(version=snapshot.version,
                     books=[book.copy() for book in snapshot.books.values()],
-                    readings=len(snapshot.ids))
+                    readings=len(snapshot.ids), authors=[row.copy() for row in snapshot.authors],
+                    stats=snapshot.stats.copy())
 
     def _bridges(self, snapshot, source_positions):
-        if self._bridges_path is None:
-            return {}
-        try:
-            bridges = json.loads(self._bridges_path.read_text(encoding='utf-8'))
-        except FileNotFoundError:
-            return {}
+        bridges=snapshot.bridges if not self._explicit_bridges else None
+        if bridges is None:
+            try:
+                bridges = json.loads(self._bridges_path.read_text(encoding='utf-8'))
+            except FileNotFoundError:
+                return {}
         sources = set(source_positions)
         result = {}
         for bridge in bridges:
@@ -282,10 +459,10 @@ class AtlasData:
             indexed_sources.add(source)
             neighbors = defaultdict(float)
             for members in keys.values():
-                weight = 1.0 / max(1, len(members) - 1)
-                for reading_id in members:
-                    target = snapshot.positions.get(reading_id)
-                    if target is not None and snapshot.works[target] != book_id:
+                active=[snapshot.positions[rid] for rid in members if rid in snapshot.positions]
+                weight = 1.0 / max(1, len(active) - 1)
+                for target in active:
+                    if snapshot.works[target] != book_id:
                         neighbors[target] += weight
             ranked = sorted(
                 ((weight, float(np.clip(snapshot.vectors[source] @ snapshot.vectors[target],
@@ -472,7 +649,9 @@ class AtlasData:
         if scope not in ('all', 'matches'):
             raise ValueError("Scope must be 'all' or 'matches'")
         snapshot = self._current()
-        book = snapshot.books[book_id]
+        book = snapshot.books[book_id].copy()
+        _, evidence, note = snapshot.authorship.get(book_id, (None, [], ''))
+        book.update(authorship_evidence=deepcopy(evidence), authorship_note=note)
         positions = snapshot.positions_by_work.get(book_id, [])
         source_positions = positions
         if reading_id is not None:
@@ -498,7 +677,7 @@ class AtlasData:
             if snapshot.ids[l] in details and snapshot.ids[r] in details
         ]
         return dict(
-            book=book.copy(),
+            book=book,
             readings=[dict(id=snapshot.ids[i], label=snapshot.labels[i]) for i in positions],
             pairs=pairs, total=len(ranked), offset=offset, counts=counts,
         )

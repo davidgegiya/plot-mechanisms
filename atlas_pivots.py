@@ -153,8 +153,7 @@ class PivotIndex:
                 return
         if self._stop.is_set():
             return
-        with closing(sqlite3.connect(self.source.as_uri() + '?mode=ro', uri=True)) as source, \
-                closing(sqlite3.connect(self.cache, timeout=15)) as cache:
+        with closing(sqlite3.connect(self.cache, timeout=15)) as cache:
             cache.execute('PRAGMA journal_mode=WAL')
             cache.execute("""
                 CREATE TABLE IF NOT EXISTS atlas_pivots (
@@ -165,10 +164,14 @@ class PivotIndex:
             """)
             generation = None
             while not self._stop.is_set():
-                current = source.execute('PRAGMA data_version').fetchone()[0]
-                if generation != current:
-                    if self._refresh(source, cache, existing, prepare_pivots):
-                        generation = current
+                stat=self.source.stat()
+                with closing(sqlite3.connect(self.source.as_uri()+'?mode=ro',uri=True)) as source:
+                    wal=self.source.with_name(self.source.name+'-wal')
+                    try:wal_mtime=wal.stat().st_mtime_ns
+                    except FileNotFoundError:wal_mtime=0
+                    current=(stat.st_dev,stat.st_ino,stat.st_mtime_ns,wal_mtime)
+                    if generation!=current and self._refresh(source,cache,existing,prepare_pivots):
+                        generation=current
                 if once or self._stop.wait(25):
                     break
 

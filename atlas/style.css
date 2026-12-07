@@ -105,3 +105,19 @@ dialog::backdrop{background:#18202075;backdrop-filter:blur(3px)}.dialog-head h2{
 .endpoint .mechanism{margin:9px 0 0}.endpoint .mechanism b{font-weight:600;letter-spacing:.015em}.pin-back{margin:0 0 10px}
 
 .source-credit{margin:8px 0 11px;font-size:12px;line-height:1.55;color:var(--muted)}
+
+.main-nav .nav-map{white-space:nowrap;text-decoration:none;color:var(--soft);border-bottom:2px solid transparent}
+.main-nav .nav-map:hover,.main-nav .nav-map[aria-current=page]{color:var(--wine);border-bottom-color:var(--wine)}
+.masthead>.catalog-trigger{margin-left:0}
+#world-catalog{display:block;text-align:center}
+.byline a{color:inherit}.byline a:hover{color:var(--wine)}
+@media(max-width:620px){
+ .masthead{display:grid;grid-template-columns:1fr auto;row-gap:2px;padding-top:10px}
+ .masthead>.main-nav{grid-column:1/-1;grid-row:2;justify-self:start;margin-left:0;gap:clamp(14px,4vw,24px)}
+ .masthead .nav-map{font-size:13px;padding:9px 0}
+ .masthead>.catalog-trigger{grid-column:2;grid-row:1}
+}
+
+.book-bibliography{margin-top:10px;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.book-bibliography summary{cursor:pointer}
+.book-bibliography ul{padding-left:18px;margin:6px 0}

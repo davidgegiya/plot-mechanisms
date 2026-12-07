@@ -1,0 +1,384 @@
+#directory {
+  --dir-edge: clamp(8px, 1.5vw, 25px);
+}
+
+.dir-header {
+  padding: clamp(24px, 3.5vw, 56px) 0 clamp(13px, 2vw, 26px);
+}
+
+.dir-header h1 {
+  margin: 0;
+}
+
+.dir-original {
+  margin-top: 8px;
+  color: var(--muted);
+  font: italic 17px/1.4 var(--serif);
+}
+
+.dir-parent-link,
+.dir-unknown-link {
+  font-size: 13px;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .22em;
+}
+
+#dir-parent {
+  margin-bottom: 16px;
+}
+
+.dir-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 0;
+  padding: 15px 0 18px;
+  margin: 0;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--rule);
+}
+
+.dir-stat {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: 4px;
+  padding-inline: clamp(16px, 3.2vw, 54px);
+  border-left: 1px solid var(--rule);
+}
+
+.dir-stat:first-child {
+  padding-left: 0;
+  border: 0;
+}
+
+.dir-stat dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.dir-stat dd {
+  margin: 0;
+  font: normal clamp(24px, 2.7vw, 41px)/1 var(--serif);
+  letter-spacing: -.04em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.dir-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 22px;
+  margin-top: clamp(20px, 2.6vw, 36px);
+}
+
+.dir-search {
+  width: min(100%, 32rem);
+  background: var(--white);
+}
+
+.dir-sort-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.dir-sort-label select {
+  width: 15rem;
+  flex: none;
+  font-size: 14px;
+}
+
+.dir-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px 15px;
+  margin: 17px 0 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.dir-unknown-link {
+  font-size: inherit;
+}
+
+.dir-table {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: fixed;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.dir-table thead {
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--rule-dark);
+}
+
+.dir-table thead th {
+  width: 12%;
+  padding: 10px var(--dir-edge);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.dir-table thead th:first-child {
+  width: auto;
+  padding-left: 0;
+}
+
+.dir-table thead th:nth-child(2) {
+  width: 27%;
+}
+
+.dir-table tbody tr {
+  border-bottom: 1px solid var(--rule);
+}
+
+.dir-table tbody tr:hover,
+.dir-table tbody tr:focus-within {
+  background: var(--white);
+}
+
+.dir-table tbody :is(td, th) {
+  padding: 12px var(--dir-edge);
+  overflow-wrap: anywhere;
+}
+
+.dir-table .dir-title-cell {
+  padding-left: 0;
+  font-weight: normal;
+}
+
+.dir-title-link {
+  color: var(--ink);
+  font: 19px/1.23 var(--serif);
+  text-decoration: none;
+}
+
+.dir-title-link:hover,
+.dir-title-link:focus-visible {
+  color: var(--wine);
+  text-decoration: underline;
+}
+
+.dir-source-name {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.dir-credit-cell,
+.dir-num {
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.dir-credit-link {
+  color: var(--soft);
+  text-decoration-color: var(--rule-dark);
+}
+
+.dir-credit-link:hover {
+  color: var(--wine);
+}
+
+.dir-no-credit {
+  color: var(--muted);
+}
+
+.dir-num {
+  text-align: right;
+}
+
+.dir-book-count {
+  white-space: nowrap;
+}
+
+.dir-bar {
+  display: inline-block;
+  width: min(11vw, 9rem);
+  height: 4px;
+  margin-right: 16px;
+  background: var(--rule);
+  vertical-align: middle;
+}
+
+.dir-bar::before {
+  display: block;
+  width: var(--share);
+  min-width: 2px;
+  height: 100%;
+  background: var(--wine);
+  content: '';
+}
+
+.dir-empty {
+  padding: 30px 0;
+  color: var(--soft);
+  line-height: 1.6;
+}
+
+.dir-empty p + a {
+  display: inline-block;
+  margin-top: 8px;
+}
+
+.dir-pages,
+.dir-page-numbers {
+  display: flex;
+  align-items: center;
+}
+
+.dir-pages {
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.dir-page-numbers {
+  gap: 4px;
+}
+
+.dir-pages a {
+  text-decoration: none;
+}
+
+.dir-page-current,
+.dir-page-link,
+.dir-dots {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dir-page-current {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.dir-page-link:hover {
+  background: var(--wine-soft);
+}
+
+.dir-dots {
+  min-width: 18px;
+  color: var(--muted);
+}
+
+.dir-inactive {
+  opacity: .45;
+}
+
+@media (max-width: 740px) {
+  .dir-tools {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dir-search {
+    width: 100%;
+  }
+
+  .dir-sort-label {
+    width: 100%;
+    min-width: 0;
+    justify-content: space-between;
+  }
+
+  .dir-sort-label select {
+    flex: 0 1 15rem;
+    min-width: 0;
+  }
+
+  .dir-table thead th {
+    width: 14%;
+  }
+
+  .dir-stat {
+    padding-inline: 16px;
+  }
+}
+
+@media (max-width: 560px) {
+  .dir-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 18px;
+  }
+
+  .dir-stat:nth-child(odd) {
+    padding-left: 0;
+    border-left: none;
+  }
+
+  .dir-table,
+  .dir-table tbody {
+    display: block;
+  }
+
+  .dir-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .dir-table tbody {
+    border-top: 1px solid var(--rule-dark);
+  }
+
+  .dir-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px 8px;
+    padding: 13px 0;
+  }
+
+  .dir-table tbody :is(td, th) {
+    padding: 0;
+  }
+
+  .dir-title-cell,
+  .dir-credit-cell {
+    grid-column: 1 / -1;
+  }
+
+  .dir-table tbody .dir-num {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin-top: 5px;
+    font-size: 15px;
+  }
+
+  .dir-table tbody .dir-num::before {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .dir-move-count::before { content: 'Ходы'; }
+  .dir-source-count::before { content: 'Источники'; }
+  .dir-book-count::before { content: 'Произведения'; }
+  .dir-bar { display: none; }
+
+  .dir-pages { flex-wrap: wrap; }
+  .dir-page-numbers { gap: 1px; }
+  .dir-pages .ghost { padding: 8px; }
+  .dir-page-link, .dir-page-current { min-width: 26px; height: 30px; }
+  .dir-dots { min-width: 10px; }
+}
+
+#dir-uncredited { display: flex; flex-wrap: wrap; gap: 6px 16px; }

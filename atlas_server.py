@@ -25,6 +25,8 @@ FILES = {
     '/': ('index.html', 'text/html; charset=utf-8'),
     '/index.html': ('index.html', 'text/html; charset=utf-8'),
     '/style.css': ('style.css', 'text/css; charset=utf-8'),
+    '/directory.css': ('directory.css', 'text/css; charset=utf-8'),
+    '/directory.js': ('directory.js', 'text/javascript; charset=utf-8'),
     '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
     '/overview.js': ('overview.js', 'text/javascript; charset=utf-8'),
     '/graph.js': ('graph.js', 'text/javascript; charset=utf-8'),
@@ -144,7 +146,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', default=PORT, type=int)
     parser.add_argument('--open', action='store_true', help='Open the running atlas in the default browser')
-    parser.add_argument('--db', type=Path, default=ROOT / 'data/narrative-readings.sqlite3')
+    from reading_search import serving_database
+    parser.add_argument('--db', type=Path, default=serving_database(ROOT/'data'))
     args = parser.parse_args()
     url = f'http://127.0.0.1:{args.port}/'
     if args.open:
