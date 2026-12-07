@@ -26,11 +26,20 @@ Open http://127.0.0.1:8743. Example pairs: [an automated match](http://127.0.0.1
 - Keyword retrieval uses SQLite FTS5. Optional semantic retrieval compares E5 embeddings; proximity retrieves candidates, not proof of a shared mechanism.
 - The atlas pairs turns across works using normalized actions and evidence alignment. [Pivot matching](atlas_pivots.py) and [alignment](atlas_alignment.py) contain the rules. Some links are explicitly editorial, and the API distinguishes them from automated matches. These links are interpretations, not a claim that two stories are identical.
 
-## Full corpus
+## Corpus status
 
-[Download the SQLite archive from GitHub Releases](https://github.com/davidgegiya/plot-mechanisms/releases). The first snapshot has 5,284 accepted plot-turn readings across 990 books and bibliographic entries for 9,963 books. The catalogue is broader than the analyzed corpus.
+| Snapshot | Works with at least one plot-turn reading | Plot-turn readings | Availability |
+| --- | ---: | ---: | --- |
+| Working snapshot, 2026-12-06 | 10,000 | 60,284 | Not yet publicly released |
+| Public release, v0.1.0 | 990 | 5,284 | [Download the SQLite archive](https://github.com/davidgegiya/plot-mechanisms/releases/tag/v0.1.0) |
 
-Unpack it at the project root and run the same commands with data/narrative-readings.sqlite3 instead of the sample path. To enable semantic search, install requirements-search.txt, run scripts/fetch_e5.py, and pass --semantic to reading_search.py. The optional model is fetched from its provider, with a pinned digest.
+The working snapshot draws on 10,824 source records. Automated checks verified that 484,561 cited fragments match their recorded positions in the source texts. An authorship review resolved credits for 453 of 464 reviewed works, confirmed that nine are anonymous and left two unresolved or disputed. These checks do not validate every interpretation. A source-by-source redistribution review is still needed before the expanded snapshot can replace the public download.
+
+The public release also includes 9,963 bibliographic records. A catalogue entry is not the same as a work with an accepted reading.
+
+### Use the public dataset
+
+Unpack the public archive at the project root and run the same commands with data/narrative-readings.sqlite3 instead of the sample path. To enable semantic search, install requirements-search.txt, run scripts/fetch_e5.py, and pass --semantic to reading_search.py. The optional model is fetched from its provider, with a pinned digest.
 
 The exported corpus and the retrieval and comparison code are included; the local book-ingestion and annotation workflow is not part of this release.
 
