@@ -1,6 +1,11 @@
 # Plot Mechanisms plot-turn dataset
 
-The versioned ZIP contains a SQLite database of plot-turn interpretations and cited English Wikipedia excerpts. It records bibliographic entries independently of the number of accepted readings. See `dataset-manifest.json` for the exact counts, schema version, and SHA-256 digests.
+[v0.2.0](https://github.com/davidgegiya/plot-mechanisms/releases/tag/v0.2.0) includes 60,284 plot-turn readings across 10,000 works. See the archive's own `DATASET.md` and `dataset-manifest.json` for its exact counts, terms and SHA-256 digests. It contains two types of reading:
+
+- 51,234 readings retain excerpts and per-source credits under CC BY-SA. Follow each source record's attribution and ShareAlike terms.
+- 9,050 readings retain the analysis but omit the original excerpts. Their evidence arrays are empty, and `kind=analysis_only` denotes a catalogue placeholder, not a replacement source or a license grant. Their semantic vectors use only the retained setup and mechanism.
+
+The schema and attribution notes below describe [v0.1.0](https://github.com/davidgegiya/plot-mechanisms/releases/tag/v0.1.0) and the bundled sample. A bibliographic entry is not itself a plot-turn reading.
 
 - `data/narrative-readings.sqlite3` holds works and source versions in `reading_sources`, accepted annotations in `narrative_arcs`, a generated `narrative_fts` index, and the per-source rights records in `source_attribution`. Join rights on **both** `source_id` and `source_hash`. The latter is SHA-256 of the normalized source text.
 - Each `narrative_arcs.payload` is zlib-compressed UTF-8 JSON. Its `source_evidence` groups excerpts by setup, pivot and payoff. The character offsets `start` (inclusive) and `end` (exclusive) are relative to the normalized source identified by the hash. `before_en`, `mechanism`, `stake_en` and editorial notes describe the reading. They are separate from the excerpts. The `vector` is an E5 embedding (384 little-endian float16 values) of the indexed reading.
