@@ -223,14 +223,27 @@ function attributionFor(rec) {
     return box;
   }
   box.append(element('p', credit.creators));
+  const sectionCredit = credit.reading_credits?.[rec.id];
+  if (sectionCredit) box.append(element('p', sectionCredit));
   const collection = externalLink(credit.collection_url, credit.collection);
   const license = externalLink(credit.license_url, credit.license);
   if (collection) box.append(collection, document.createTextNode(' · '));
   box.append(license || document.createTextNode(credit.license));
   if (credit.revision) box.append(element('p', 'Редакция ' + credit.revision));
-  box.append(element('p', credit.excerpt_changes.startsWith('Selected excerpts from the plot summary')
-    ? 'Фрагменты пересказа. Пробелы могли быть нормализованы. Разбор хода дан отдельно.'
-    : 'Фрагменты указанного издания. Пробелы могли быть нормализованы.'));
+  if (credit.reference_edition_url) {
+    const reference = externalLink(credit.reference_edition_url, 'Русское издание, по которому составлены заметки');
+    if (reference) {
+      const line = element('p');
+      line.append(reference);
+      box.append(line);
+    }
+  }
+  if (credit.excerpt_changes) box.append(element('p', credit.excerpt_changes));
+  if (credit.release_rights_basis) {
+    const details = element('details');
+    details.append(element('summary', 'Основание для публикации цитат'), element('p', credit.release_rights_basis));
+    box.append(details);
+  }
   return box;
 }
 function field(label,value){

@@ -1,5 +1,17 @@
 # Plot Mechanisms plot-turn dataset
 
+## Current dataset · v0.2.1
+
+The [v0.2.1 archive](https://github.com/davidgegiya/plot-mechanisms/releases/download/v0.2.1/plot-mechanisms-data-v0.2.1.zip) contains 60,284 readings across 10,000 works. It restores evidence for 7,811 readings that were distributed with empty evidence arrays in v0.2.0. The public database now includes source passages for 59,045 readings. The remaining 1,239 have searchable analysis and empty evidence arrays.
+
+The [edition review](https://github.com/davidgegiya/plot-mechanisms/releases/download/v0.2.1/evidence-rights-review.jsonl) records 139 source versions, each identified by source ID and SHA-256 of the normalized text. It includes the publication decision, number of affected readings, creator roles, the reason and supporting links. The 116 editions restored include historical primary texts and translations, unsigned historical summaries, and the project's English factual notes on Bulgakov. Sources with unresolved translation or editorial rights and sources with a relevant unexpired term retain their analyses. The review documents the territories and editions considered. Reuse in a particular jurisdiction depends on its applicable law.
+
+Look up a reading's source by joining `narrative_arcs` and `source_attribution` on both `source_id` and `source_hash`. The JSON record identifies the edition, creators, relevant rights statement, source URL and excerpt modifications. For an attributed section such as S. Stepniak’s introduction to *Rudin*, `reading_credits` adds the section credit keyed by reading ID. The same credits are available in `data/attribution.jsonl` in the archive. The [English note excerpts](https://github.com/davidgegiya/plot-mechanisms/releases/download/v0.2.1/project-note-excerpts.jsonl) identify the project as author of the wording and cite the Russian edition as a bibliographic reference. Rights in Standard Ebooks’ digital contributions are recorded separately from rights in the source text and its translation.
+
+The 51,234 prior records with CC BY-SA excerpts retain their source terms. The SQLite keyword index and the semantic embeddings match v0.2.0. For the 9,050 readings previously released without evidence, these indexes continue to represent the published analysis. This edition adds evidence for inspection and citation. It does not add whole-book coverage records.
+
+## Earlier releases
+
 [v0.2.0](https://github.com/davidgegiya/plot-mechanisms/releases/tag/v0.2.0) includes 60,284 plot-turn readings across 10,000 works. See the archive's own `DATASET.md` and `dataset-manifest.json` for its exact counts, terms and SHA-256 digests. It contains two types of reading:
 
 - 51,234 readings retain excerpts and per-source credits under CC BY-SA. Follow each source record's attribution and ShareAlike terms.
