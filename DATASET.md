@@ -1,6 +1,12 @@
 # Plot Mechanisms plot-turn dataset
 
-## Current dataset · v0.2.1
+## Current dataset · v0.2.2
+
+The [v0.2.2 archive](https://github.com/davidgegiya/plot-mechanisms/releases/download/v0.2.2/plot-mechanisms-data-v0.2.2.zip) retains 60,284 readings across 10,000 works. It reassesses readings distributed as analysis only in v0.2.1. Where another edition supports the setup, pivotal action and payoff, the release includes exact excerpts from that edition in its own language. The reading ID and interpretation are preserved. The original edition retains its earlier rights decision. The release summary gives the final counts. [Release summary](https://github.com/davidgegiya/plot-mechanisms/releases/download/v0.2.2/ALTERNATIVE-EVIDENCE.md) · [Reading decisions](https://github.com/davidgegiya/plot-mechanisms/releases/download/v0.2.2/alternative-evidence-review.jsonl) · [Edition registry](https://github.com/davidgegiya/plot-mechanisms/releases/download/v0.2.2/alternative-editions.jsonl).
+
+The review records decisions by reading, including the comparison rationale and character offsets for matched passages. The edition registry records the source locator, language, credits and rights basis. Its SHA-256 digests cover normalized UTF-8 source text. Offsets are zero-based and end-exclusive in Unicode characters. In SQLite, join `narrative_arcs` with `source_attribution` on both `source_id` and `source_hash`. The reading payload sets `provenance.evidence_role` to `corroborating_edition` and stores the comparison rationale in `provenance.comparison`.
+
+## Previous dataset · v0.2.1
 
 The [v0.2.1 archive](https://github.com/davidgegiya/plot-mechanisms/releases/download/v0.2.1/plot-mechanisms-data-v0.2.1.zip) contains 60,284 readings across 10,000 works. It restores evidence for 7,811 readings that were distributed with empty evidence arrays in v0.2.0. The public database now includes source passages for 59,045 readings. The remaining 1,239 have searchable analysis and empty evidence arrays.
 

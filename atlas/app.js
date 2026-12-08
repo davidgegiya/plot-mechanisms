@@ -250,8 +250,11 @@ function field(label,value){
   const p=element('p',null,'subfield');p.append(element('b',label),document.createTextNode(value));return p;
 }
 function evidence(rec) {
-  const d=element('details',null,'evidence'); d.append(element('summary','Разбор и источник'));
+  const corroborated = rec.provenance?.evidence_role === 'corroborating_edition';
+  const label = corroborated ? 'Ход подтверждён по другому изданию' : 'Разбор и источник';
+  const d=element('details',null,'evidence'); d.append(element('summary',label));
   const body=element('div',null,'evidence-body');
+  if (corroborated && rec.provenance.comparison) body.append(element('p', rec.provenance.comparison));
   if(rec.before) body.append(field('До поворота',rec.before));
   if(rec.action && rec.mechanism!==rec.action) body.append(field('Действие в разборе',rec.action));
   if(rec.stake) body.append(field('Что меняется',rec.stake));

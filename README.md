@@ -32,9 +32,12 @@ Open http://127.0.0.1:8743. Example pairs: [an automated match](http://127.0.0.1
 
 | Public release | Works with at least one plot-turn reading | Plot-turn readings |
 | --- | ---: | ---: |
+| [v0.2.2 · alternative evidence](https://github.com/davidgegiya/plot-mechanisms/releases/tag/v0.2.2) | 10,000 | 60,284 |
 | [v0.2.1 · edition-reviewed excerpts](https://github.com/davidgegiya/plot-mechanisms/releases/tag/v0.2.1) | 10,000 | 60,284 |
 | [v0.2.0: expanded SQLite corpus](https://github.com/davidgegiya/plot-mechanisms/releases/tag/v0.2.0) | 10,000 | 60,284 |
 | [v0.1.0: initial SQLite corpus](https://github.com/davidgegiya/plot-mechanisms/releases/tag/v0.1.0) | 990 | 5,284 |
+
+Version 0.2.2 adds passages from alternative editions to corroborate existing readings previously distributed as analysis only. The release summary gives the final counts. [Release summary](https://github.com/davidgegiya/plot-mechanisms/releases/download/v0.2.2/ALTERNATIVE-EVIDENCE.md) · [Reading decisions](https://github.com/davidgegiya/plot-mechanisms/releases/download/v0.2.2/alternative-evidence-review.jsonl) · [Edition registry](https://github.com/davidgegiya/plot-mechanisms/releases/download/v0.2.2/alternative-editions.jsonl).
 
 In v0.2.1, 59,045 readings include excerpts for the setup, pivotal action and payoff. The other 1,239 retain searchable analysis. The [edition review](https://github.com/davidgegiya/plot-mechanisms/releases/download/v0.2.1/evidence-rights-review.jsonl) lists all 139 source versions reviewed for this update, including the original authors, translators or summary editors where identified and the basis for each decision. The earlier releases and the bundled 20-work sample are also available.
 
